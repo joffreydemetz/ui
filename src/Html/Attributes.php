@@ -34,11 +34,21 @@ class Attributes
     /**
      * Merge key/value pairs back into an attribute string. Returns the string
      * with a leading space (or '' when empty), ready to drop after a tag name.
+     * Values are HTML-escaped (existing entities kept); a key that is not a
+     * valid attribute name is dropped.
      */
     public static function merge(array $attrs = []): string
     {
         $attributes = [];
         foreach ($attrs as $key => $value) {
+            $key = (string) $key;
+
+            // a name that is not an attribute name (a space, a quote, > / =)
+            // would write more than one attribute: it is left out
+            if (!preg_match('/^[^\s"\'<>\/=&\x00-\x1F\x7F]+$/u', $key)) {
+                continue;
+            }
+
             if ($key === 'class' && is_array($value)) {
                 $value = array_unique($value);
                 $value = implode(' ', $value);
@@ -52,8 +62,9 @@ class Attributes
             } elseif (false === $value) {
                 $value = 'false';
             } elseif ($value) {
-                $value = trim($value);
-                $value = str_replace('"', '\"', $value);
+                // HTML-escaped; an entity already in the value (parse() hands
+                // them over as written) is kept as it is
+                $value = htmlspecialchars(trim((string) $value), ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8', false);
             } else {
                 $value = '';
             }
