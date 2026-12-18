@@ -11,7 +11,7 @@ No framework, no Twig, no dependency beyond PHP 8.2 — `ext-gd` only for the op
 | Class | Purpose |
 |---|---|
 | `JDZ\Ui\Html\Image` | `<img>` builder with on-demand GD thumbnails (width-constrained, cached under `public/thumbs/`), lazy loading, portrait/landscape hint, missing-source fallback, opt-in `data-zoom` |
-| `JDZ\Ui\Html\Attributes` | Parse / merge HTML attribute strings |
+| `JDZ\Ui\Html\Attributes` | Parse / merge HTML attribute strings (`merge()` HTML-escapes values, keeps existing entities and drops invalid names since 1.2.4) |
 | `JDZ\Ui\Html\Sanitizer` | Whitelist sanitiser for rich-text admin fields — the server half of the `jizy-editor` pair |
 | `JDZ\Ui\Html\Helper` | WYSIWYG content normaliser (French typography, entity fixes, DOM tidy) — **not** a sanitiser |
 
