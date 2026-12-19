@@ -4,7 +4,13 @@ Shared UI display layer for the JDZ packages — the base both
 [`jdz/frontui`](https://jdz.joffreydemetz.com/frontui) and
 [`jdz/adminui`](https://jdz.joffreydemetz.com/adminui) extend.
 
-No framework, no Twig, no dependency beyond PHP 8.2 — `ext-gd` only for the opt-in thumbnails (without it the original image is served).
+No framework, no Twig.
+
+## Requirements
+
+- PHP >= 8.2, tested on 8.2 to 8.6. 2.0.0 will require PHP >= 8.5: see [UPGRADE.md](UPGRADE.md).
+- `ext-dom`, `ext-libxml` (the Sanitizer) and `ext-mbstring` (`mb_scrub()`).
+- `ext-gd` only for the opt-in thumbnails (without it the original image is served).
 
 ## What's inside
 
@@ -13,7 +19,7 @@ No framework, no Twig, no dependency beyond PHP 8.2 — `ext-gd` only for the op
 | `JDZ\Ui\Html\Image` | `<img>` builder with on-demand GD thumbnails (width-constrained, cached under `public/thumbs/`), lazy loading, portrait/landscape hint, missing-source fallback, opt-in `data-zoom` |
 | `JDZ\Ui\Html\Attributes` | Parse / merge HTML attribute strings (`merge()` HTML-escapes values, keeps existing entities and drops invalid names since 1.2.4) |
 | `JDZ\Ui\Html\Sanitizer` | Whitelist sanitiser for rich-text admin fields — the server half of the `jizy-editor` pair |
-| `JDZ\Ui\Html\Helper` | WYSIWYG content normaliser (French typography, entity fixes, DOM tidy) — **not** a sanitiser |
+| `JDZ\Ui\Html\Helper` | WYSIWYG content normaliser (French typography, whitespace folding, `alt` on images) — **not** a sanitiser |
 
 ## Usage
 
@@ -36,6 +42,15 @@ echo $image->render('media/photos/le-parc.jpg', 'Le parc', false, 120);
 so the browser reserves the slot before the lazy load — no layout shift. They
 are hints, not sizing: with the `img { height: auto }` reset (jizy-basics ships
 it) any CSS `width` keeps the ratio exactly as it would without them.
+
+- `render($src, $alt = '', $zoom = false, $width = 0)`: `$src` is relative to `publicPath`; a path
+  with a NUL byte or a `..` segment is not looked up on disk (rendered as a missing source). Double
+  quotes are removed from `$alt`.
+- Thumbnails are named after the source path (`/` → `_`) and the width. One older than its source
+  (a picture replaced under the same name) is remade; `cacheLife` (seconds, 0 = no expiry) only adds
+  an age limit. A thumbs folder that cannot be made serves the original.
+- No EXIF orientation: a phone photo stored rotated gets a rotated thumbnail. An animated GIF gets a
+  still one.
 
 `data-src` pairs with a lazy loader (jizy-front/lozad swaps the thumb for the
 original on scroll); `data-zoom` pairs with a picture viewer; both are inert
@@ -73,9 +88,36 @@ dropped, and any other property takes the whole `style` down with it).
 The other half is [`jizy-editor`](https://jizy.joffreydemetz.com/editor)'s
 `lib/js/Sanitizer.js`, which enforces the same whitelist in the browser on paste.
 The two are deliberate mirrors — same tags, same attributes, same renames, same
-URL rules — and are checked against one shared corpus. A browser-side sanitiser
+URL rules — and are checked against one shared corpus. (1.3.0 drops `\\host` and `/\host` links,
+which browsers read as `//host`: the editor half has to follow.) A browser-side sanitiser
 stops accidents, not attackers, so **the server is the one that decides**: when
 they disagree, this class wins.
+
+## The typography (`Helper::clean()`)
+
+`Helper::clean($html)` is the second half of `Sanitizer::clean()`, and can run alone on markup you
+trust. It:
+
+- drops a fragment that is only an empty paragraph, and the empty paragraphs and trailing `<br />`
+  inside the content;
+- folds every run of whitespace, Unicode spaces included, into one space — in `<pre>` too;
+- puts `&nbsp;` before `: ; ? !` and inside `« »` — over the whole string, attribute values
+  included (`style="margin:0 !important"` becomes `margin:0&nbsp;!important`);
+- turns `'` into `’` in the text only (since 1.3.0: before, URLs and single-quoted attributes were
+  rewritten too);
+- adds `alt=""` to an `<img>` without one. That rewrite reads only `name="value"` attributes: run
+  alone on markup with single-quoted, unquoted or bare attributes, it drops them from the `<img>`;
+- turns a byte that is not UTF-8 into `?` (it was a `TypeError`).
+
+Two hooks, `cleanBlocks()` and `cleanLinks()`, let a framework subclass strip its editor wrappers and
+rewrite its links. `Helper::cleanDom()` is deprecated since 1.3.0 and removed in 2.0.0.
+
+`Attributes::merge()` renders `true` / `false` as `"true"` / `"false"`, null as an empty value, `0` as
+`"0"` (1.3.0; it was emptied), and de-duplicates a `class` array.
+
+## Changelog
+
+See [CHANGELOG.md](CHANGELOG.md); what 2.0.0 changes is in [UPGRADE.md](UPGRADE.md).
 
 ## Tests
 

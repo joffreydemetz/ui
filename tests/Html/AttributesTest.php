@@ -54,4 +54,12 @@ class AttributesTest extends TestCase
     {
         $this->assertSame(' width="120"', Attributes::merge(['width' => 120]));
     }
+
+    /**
+     * Before 1.3.0 '0' and 0 were falsy and rendered empty.
+     */
+    public function testMergeKeepsAZero(): void
+    {
+        $this->assertSame(' alt="0" width="0" title=""', Attributes::merge(['alt' => '0', 'width' => 0, 'title' => null]));
+    }
 }

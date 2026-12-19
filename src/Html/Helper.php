@@ -5,20 +5,33 @@ declare(strict_types=1);
 namespace JDZ\Ui\Html;
 
 /**
- * HTML content helpers — sanitise / normalise WYSIWYG (redactor) content for
- * front display: tag whitelist, French typography (non-breaking spaces before
- * `: ; ? !`, guillemets), entity fixes, and DOM tidy-up (strip inline styles,
- * drop empty nodes).
+ * HTML content helpers — normalise WYSIWYG content for front display: French
+ * typography (non-breaking spaces before `: ; ? !` and inside guillemets,
+ * typographic apostrophes), whitespace folding, `alt` on images, two hooks for
+ * framework subclasses.
+ *
+ * Not a sanitiser: its `strip_tags()` list keeps iframe, object, embed and svg, and
+ * every attribute. Sanitizer::clean() runs the whitelist first, then this.
  *
  * @author Joffrey Demetz <joffrey.demetz@gmail.com>
  */
 abstract class Helper
 {
+    /**
+     * Normalises an HTML fragment: empty paragraphs dropped, whitespace folded (Unicode
+     * spaces included, `<pre>` too), French typography, `’` for the apostrophes of the
+     * text (attribute values are left as they are), `alt=""` on images without one.
+     * Bytes that are not UTF-8 become `?`. The typography and the folding apply to the
+     * whole string, attribute values included.
+     */
     public static function clean(string $html): string
     {
         if ('' === $html) {
             return '';
         }
+
+        // a byte that is not UTF-8 made the /u patterns below return null
+        $html = mb_scrub($html, 'UTF-8');
 
         if (preg_match("/^<p>\s*<\/p>$/", $html)) {
             return '';
@@ -28,16 +41,16 @@ abstract class Helper
             return '';
         }
 
-        $html = str_replace('É', 'É', $html);
-        $html = str_replace('é', 'é', $html);
-        $html = str_replace('À', 'À', $html);
+        // accents typed as a letter + a combining mark (text pasted from macOS)
+        $html = str_replace(["E\u{0301}", "e\u{0301}", "A\u{0300}"], ['É', 'é', 'À'], $html);
         $html = str_replace('&nbsp;', ' ', $html);
 
         $html = strip_tags($html, '<code><span><div><label><a><br><p><b><i><del><strike><s><u><img><video><audio><iframe><object><embed><param><blockquote><mark><cite><small><ul><ol><li><hr><dl><dt><dd><sup><sub><big><pre><code><figure><figcaption><strong><em><table><tr><td><th><tbody><thead><tfoot><h1><h2><h3><h4><h5><h6><footer><header><svg><g><image>');
 
-        $html = str_replace("’", "'", $html);
+        $html = self::inText($html, fn(string $text) => str_replace("’", "'", $text));
 
-        $html = mb_ereg_replace("\s+", " ", $html);
+        // /u: \s also matches U+00A0, U+202F, U+2009, as mb_ereg_replace() did
+        $html = preg_replace('/\s+/u', ' ', $html) ?? $html;
         $html = str_replace('« ', '«&nbsp;', $html);
         $html = str_replace(' »', '&nbsp;»', $html);
         $html = str_replace(' :', '&nbsp;:', $html);
@@ -64,12 +77,34 @@ abstract class Helper
         // untouched; framework subclasses rewrite their CMS link + contact attrs.
         $html = static::cleanLinks($html);
 
-        $html = str_replace("'", "’", $html);
+        $html = self::inText($html, fn(string $text) => str_replace("'", "’", $text));
 
-        $html = mb_ereg_replace('<br />\s*</p>', '</p>', $html);
-        $html = mb_ereg_replace('<p>\s*</p>', '', $html);
+        $html = preg_replace('~<br />\s*</p>~u', '</p>', $html) ?? $html;
+        $html = preg_replace('~<p>\s*</p>~u', '', $html) ?? $html;
 
         return $html;
+    }
+
+    /**
+     * Applies $fn to the text between the tags, never to a tag or its attributes.
+     *
+     * @param callable(string): string $fn
+     */
+    private static function inText(string $html, callable $fn): string
+    {
+        $parts = preg_split('/(<[^>]*>)/', $html, -1, \PREG_SPLIT_DELIM_CAPTURE);
+        if (false === $parts) {
+            return $html;
+        }
+
+        // even indexes are text, odd ones the captured tags
+        foreach ($parts as $i => $part) {
+            if (0 === $i % 2) {
+                $parts[$i] = $fn($part);
+            }
+        }
+
+        return implode('', $parts);
     }
 
     /**
@@ -92,9 +127,21 @@ abstract class Helper
         return $html;
     }
 
+    /**
+     * Strips inline styles and empty elements through a DOM pass.
+     *
+     * @deprecated since 1.3.0, removed in 2.0.0: no package or site calls it, and its
+     *             empty-node rule also removes `<br>` and `<img>`. Use Sanitizer::clean().
+     *
+     * @param array{char_set?: string} $options `char_set`: the input's encoding, 'auto'
+     *                                         (the default) detects it
+     *
+     * @throws \Exception when libxml cannot load the HTML
+     */
     public static function cleanDom(string $html, array $options = []): string
     {
-        $html = mb_ereg_replace('<br />\s*</p>', '</p>', $html);
+        $html = mb_scrub($html, 'UTF-8');
+        $html = preg_replace('~<br />\s*</p>~u', '</p>', $html) ?? $html;
 
         $doc = new \DOMDocument();
 

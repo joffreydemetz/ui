@@ -113,6 +113,64 @@ class ImageTest extends TestCase
     {
         $im = imagecreatetruecolor($w, $h);
         imagejpeg($im, $path);
-        imagedestroy($im);
+    }
+
+    /**
+     * A NUL byte made is_file() a ValueError on PHP 8.6.
+     */
+    public function testANulByteInTheSourceIsAMissingSource(): void
+    {
+        $image = new Image(sys_get_temp_dir());
+
+        $this->assertSame('<img src="/media/a.jpgx" alt="" loading="lazy" />', $image->render("media/a.jpg\0x"));
+    }
+
+    /**
+     * A `..` segment reached any image PHP can read and published a thumbnail of it.
+     */
+    public function testAParentSegmentIsNotRead(): void
+    {
+        $dir = $this->publicDir();
+        $this->writeJpeg($dir . '/media/a.jpg', 64, 32);
+
+        $html = (new Image($dir))->render('media/x/../a.jpg', 'A', false, 32);
+
+        $this->assertSame('<img src="/media/x/../a.jpg" alt="A" loading="lazy" />', $html);
+        $this->assertDirectoryDoesNotExist($dir . '/thumbs');
+    }
+
+    /**
+     * Before 1.3.0 a cached thumbnail was never compared with its source: a picture replaced
+     * under the same name kept its old thumbnail (cacheLife 0 = for ever).
+     */
+    public function testAThumbnailOlderThanItsSourceIsRemade(): void
+    {
+        $dir = $this->publicDir();
+        $this->writeJpeg($dir . '/media/a.jpg', 64, 32);
+        $image = new Image($dir);
+        $image->render('media/a.jpg', 'A', false, 32);
+        $thumb = $dir . '/thumbs/media_a.jpg-32.jpg';
+        touch($thumb, time() - 100);
+
+        $this->writeJpeg($dir . '/media/a.jpg', 64, 64);
+        $image->render('media/a.jpg', 'A', false, 32);
+
+        clearstatcache();
+        $this->assertSame([32, 32], array_slice(getimagesize($thumb), 0, 2));
+    }
+
+    /**
+     * A thumbs folder that cannot be made gave a PHP warning on every render; the original
+     * is served instead.
+     */
+    public function testAnUnwritableThumbsFolderServesTheOriginal(): void
+    {
+        $dir = $this->publicDir();
+        $this->writeJpeg($dir . '/media/a.jpg', 64, 32);
+        file_put_contents($dir . '/thumbs', 'a file where the folder should be');
+
+        $html = (new Image($dir))->render('media/a.jpg', 'A', false, 32);
+
+        $this->assertSame('<img src="/media/a.jpg" alt="A" width="64" height="32" loading="lazy" data-orientation="landscape" />', $html);
     }
 }

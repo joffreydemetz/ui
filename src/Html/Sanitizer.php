@@ -155,7 +155,8 @@ final class Sanitizer
      */
     public static function whitelist(string $html, string $tier = self::FULL): string
     {
-        $html = \trim($html);
+        // bytes that are not UTF-8 become '?': libxml builds disagreed on them
+        $html = \trim(\mb_scrub($html, 'UTF-8'));
         if ('' === $html) {
             return '';
         }
@@ -187,7 +188,7 @@ final class Sanitizer
         $previous = \libxml_use_internal_errors(true);
         $loaded = $doc->loadHTML(
             '<?xml encoding="UTF-8">' . '<body>' . $html . '</body>',
-            \LIBXML_NOWARNING | \LIBXML_NOERROR | \LIBXML_NONET | \LIBXML_PARSEHUGE
+            \LIBXML_NOWARNING | \LIBXML_NOERROR | \LIBXML_NONET
         );
         \libxml_clear_errors();
         \libxml_use_internal_errors($previous);
@@ -428,7 +429,8 @@ final class Sanitizer
     /**
      * Validate a URL against a scheme whitelist. Relative URLs pass; anything
      * carrying a scheme must name one of $schemes. Protocol-relative `//host`
-     * is rejected — it inherits the page scheme and reads as relative.
+     * is rejected — it inherits the page scheme and reads as relative — and so are
+     * `\\host` and `/\host`, which browsers read the same way.
      *
      * @param string[] $schemes
      */
@@ -444,7 +446,7 @@ final class Sanitizer
             return $allowFragment ? $value : '';
         }
 
-        if (\str_starts_with($value, '//')) {
+        if (\preg_match('~^[/\\\\]{2}~', $value)) {
             return '';
         }
 

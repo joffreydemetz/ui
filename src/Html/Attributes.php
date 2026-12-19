@@ -12,7 +12,10 @@ namespace JDZ\Ui\Html;
 class Attributes
 {
     /**
-     * Parse an attribute string into key/value pairs.
+     * Parse an attribute string into key/value pairs. Only `name="value"` pairs are
+     * read: single-quoted, unquoted and bare (boolean) attributes are left out.
+     *
+     * @return array<string, string>
      */
     public static function parse(string $string): array
     {
@@ -35,7 +38,11 @@ class Attributes
      * Merge key/value pairs back into an attribute string. Returns the string
      * with a leading space (or '' when empty), ready to drop after a tag name.
      * Values are HTML-escaped (existing entities kept); a key that is not a
-     * valid attribute name is dropped.
+     * valid attribute name is dropped. `true` / `false` render as "true" / "false",
+     * null and '' as an empty value, 0 and '0' as "0"; a `class` array is
+     * de-duplicated and joined.
+     *
+     * @param array<int|string, mixed> $attrs
      */
     public static function merge(array $attrs = []): string
     {
@@ -61,7 +68,7 @@ class Attributes
                 $value = 'true';
             } elseif (false === $value) {
                 $value = 'false';
-            } elseif ($value) {
+            } elseif (null !== $value && '' !== $value) {
                 // HTML-escaped; an entity already in the value (parse() hands
                 // them over as written) is kept as it is
                 $value = htmlspecialchars(trim((string) $value), ENT_COMPAT | ENT_SUBSTITUTE, 'UTF-8', false);

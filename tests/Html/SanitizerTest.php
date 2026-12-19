@@ -460,4 +460,31 @@ class SanitizerTest extends TestCase
         $this->assertSame('<p><br></p>', Sanitizer::whitelist('<p><br></p>'));
         $this->assertSame('', Sanitizer::clean('<p><br></p>'));
     }
+
+    /**
+     * Browsers read a backslash as a slash: `\\host` and `/\host` are protocol-relative too.
+     */
+    public function testBackslashedProtocolRelativeLinksAreDropped(): void
+    {
+        $this->assertSame(
+            '<p>l m n <a href="/ok">o</a></p>',
+            $this->clean('<p><a href="\\\\evil.example/x">l</a> <a href="/\\evil.example">m</a> <a href="//evil.example">n</a> <a href="/ok">o</a></p>')
+        );
+    }
+
+    /**
+     * Invalid UTF-8 gave a different result per libxml build (café, caf�); it is scrubbed first.
+     */
+    public function testInvalidUtf8GivesTheSameResultOnEveryBuild(): void
+    {
+        $this->assertSame('<p>caf? au lait</p>', $this->clean("<p>caf\xe9 au lait</p>"));
+    }
+
+    /**
+     * Decided 2026-12-18: an apostrophe in a URL is not rewritten, the one in the text is.
+     */
+    public function testCleanLeavesTheApostropheOfAUrl(): void
+    {
+        $this->assertSame('<p><a href="/l\'ete">l’été</a></p>', Sanitizer::clean('<p><a href="/l\'ete">l\'été</a></p>'));
+    }
 }

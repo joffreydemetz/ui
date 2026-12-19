@@ -34,6 +34,12 @@ class Image
     private int $cacheLife;
     private string $fallbackSrc;
 
+    /**
+     * @param string $publicPath  the site's public folder; every source is relative to it
+     * @param string $thumbsDir   the thumbnails' folder, under $publicPath
+     * @param int    $cacheLife   seconds a thumbnail is kept; 0 = until its source changes
+     * @param string $fallbackSrc the URL of a placeholder for a missing source; '' = none
+     */
     public function __construct(string $publicPath, string $thumbsDir = 'thumbs', int $cacheLife = 0, string $fallbackSrc = '')
     {
         $this->publicPath = rtrim($publicPath, '/\\');
@@ -42,15 +48,27 @@ class Image
         $this->fallbackSrc = $fallbackSrc;
     }
 
+    /**
+     * The `<img>` tag of an image.
+     *
+     * @param string $src   path under the public folder (a leading / is ignored); a path with
+     *                      a NUL byte or a `..` segment is not looked up on disk
+     * @param string $alt   the alternative text; double quotes are removed
+     * @param bool   $zoom  adds data-zoom (the original) for the picture viewer
+     * @param int    $width the thumbnail's width; 0 serves the original
+     */
     public function render(string $src, string $alt = '', bool $zoom = false, int $width = 0): string
     {
-        $src = ltrim($src, '/');
-        $full = $this->publicPath . '/' . $src;
+        // a NUL byte made is_file() a ValueError on PHP 8.6; a `..` segment reached
+        // images outside the public folder. Neither is read from disk.
+        $unsafe = str_contains($src, "\0") || 1 === preg_match('~(^|[/\\\\])\.\.([/\\\\]|$)~', $src);
+        $src = ltrim(str_replace("\0", '', $src), '/');
+        $full = $unsafe ? '' : $this->publicPath . '/' . $src;
 
         // Missing source → serve the configured fallback placeholder (if any),
         // skipping thumbnail/orientation/zoom (nothing to size or zoom). Its own
         // dimensions are still emitted when it resolves under the public path.
-        if ('' !== $this->fallbackSrc && !is_file($full)) {
+        if ('' !== $this->fallbackSrc && ('' === $full || !is_file($full))) {
             $attrs = [
                 'src' => $this->fallbackSrc,
                 'alt' => trim(str_replace('"', '', $alt)),
@@ -73,7 +91,7 @@ class Image
         $thumb = null;
         $orientation = null;
 
-        if (is_file($full) && false !== ($size = @getimagesize($full))) {
+        if ('' !== $full && is_file($full) && false !== ($size = @getimagesize($full))) {
             [$w, $h, $type] = $size;
             if ($width > 0) {
                 $thumb = $this->thumbnail($src, $full, (int) $type, (int) $w, (int) $h, $width);
@@ -152,14 +170,17 @@ class Image
         $result = ['url' => '/' . $this->thumbsDir . '/' . $name, 'w' => $targetW, 'h' => $targetH];
 
         if (is_file($thumbAbs)) {
-            if (0 === $this->cacheLife || (time() - (int) @filemtime($thumbAbs)) < $this->cacheLife) {
+            $made = (int) @filemtime($thumbAbs);
+            // a thumbnail older than its source (a picture replaced under the same name) is remade
+            if ($made >= (int) @filemtime($full) && (0 === $this->cacheLife || (time() - $made) < $this->cacheLife)) {
                 return $result;
             }
             @unlink($thumbAbs);
         }
 
-        if (!is_dir($thumbsAbs)) {
-            @mkdir($thumbsAbs, 0775, true);
+        // a folder that cannot be made: the original is served
+        if (!is_dir($thumbsAbs) && !@mkdir($thumbsAbs, 0775, true) && !is_dir($thumbsAbs)) {
+            return null;
         }
 
         $image = match ($type) {
@@ -183,13 +204,20 @@ class Image
 
         imagecopyresampled($thumb, $image, 0, 0, 0, 0, $targetW, $targetH, $srcW, $srcH);
 
+        // written aside, then renamed: a concurrent request never serves half a file
+        $tmp = $thumbAbs . '.' . bin2hex(random_bytes(4)) . '.tmp';
         $ok = match ($type) {
-            \IMAGETYPE_JPEG => imagejpeg($thumb, $thumbAbs, 85),
-            \IMAGETYPE_PNG => imagepng($thumb, $thumbAbs, 6),
-            \IMAGETYPE_GIF => imagegif($thumb, $thumbAbs),
+            \IMAGETYPE_JPEG => @imagejpeg($thumb, $tmp, 85),
+            \IMAGETYPE_PNG => @imagepng($thumb, $tmp, 6),
+            \IMAGETYPE_GIF => @imagegif($thumb, $tmp),
             default => false,
         };
+        if (!$ok || !@rename($tmp, $thumbAbs)) {
+            @unlink($tmp);
 
-        return ($ok && is_file($thumbAbs)) ? $result : null;
+            return null;
+        }
+
+        return $result;
     }
 }
