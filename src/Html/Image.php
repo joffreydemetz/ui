@@ -29,10 +29,8 @@ namespace JDZ\Ui\Html;
  */
 class Image
 {
-    private string $publicPath;
-    private string $thumbsDir;
-    private int $cacheLife;
-    private string $fallbackSrc;
+    private readonly string $publicPath;
+    private readonly string $thumbsDir;
 
     /**
      * @param string $publicPath  the site's public folder; every source is relative to it
@@ -40,16 +38,18 @@ class Image
      * @param int    $cacheLife   seconds a thumbnail is kept; 0 = until its source changes
      * @param string $fallbackSrc the URL of a placeholder for a missing source; '' = none
      */
-    public function __construct(string $publicPath, string $thumbsDir = 'thumbs', int $cacheLife = 0, string $fallbackSrc = '')
-    {
+    public function __construct(
+        string $publicPath,
+        string $thumbsDir = 'thumbs',
+        private readonly int $cacheLife = 0,
+        private readonly string $fallbackSrc = '',
+    ) {
         $this->publicPath = rtrim($publicPath, '/\\');
         $this->thumbsDir = trim($thumbsDir, '/\\');
-        $this->cacheLife = $cacheLife;
-        $this->fallbackSrc = $fallbackSrc;
     }
 
     /**
-     * The `<img>` tag of an image.
+     * The `<img>` tag of an image. Name the options: `render($src, $alt, zoom: true, width: 800)`.
      *
      * @param string $src   path under the public folder (a leading / is ignored); a path with
      *                      a NUL byte or a `..` segment is not looked up on disk

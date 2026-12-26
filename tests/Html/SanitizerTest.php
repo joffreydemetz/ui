@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace JDZ\Ui\Tests\Html;
 
 use JDZ\Ui\Html\Sanitizer;
+use JDZ\Ui\Html\Tier;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -18,7 +19,7 @@ use PHPUnit\Framework\TestCase;
  */
 class SanitizerTest extends TestCase
 {
-    private function clean(string $html, string $tier = Sanitizer::FULL): string
+    private function clean(string $html, Tier $tier = Tier::Full): string
     {
         return Sanitizer::whitelist($html, $tier);
     }
@@ -353,31 +354,35 @@ class SanitizerTest extends TestCase
 
     public function testMinimalFlattensHeadingsListsImagesAndFigures(): void
     {
-        $this->assertSame('<p>T</p>', $this->clean('<h2>T</h2>', Sanitizer::MINIMAL));
-        $this->assertSame('<p>un</p>', $this->clean('<ul><li>un</li></ul>', Sanitizer::MINIMAL));
-        $this->assertSame('<p>a</p>', $this->clean('<p>a</p><img src="media/x.jpg" alt="">', Sanitizer::MINIMAL));
+        $this->assertSame('<p>T</p>', $this->clean('<h2>T</h2>', Tier::Minimal));
+        $this->assertSame('<p>un</p>', $this->clean('<ul><li>un</li></ul>', Tier::Minimal));
+        $this->assertSame('<p>a</p>', $this->clean('<p>a</p><img src="media/x.jpg" alt="">', Tier::Minimal));
         $this->assertSame(
             '<p>L</p>',
-            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>L</figcaption></figure>', Sanitizer::MINIMAL),
+            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>L</figcaption></figure>', Tier::Minimal),
         );
     }
 
     public function testMinimalHasNoUnderlineOrStrikeEither(): void
     {
-        $this->assertSame('<p>ab</p>', $this->clean('<p><u>a</u><s>b</s></p>', Sanitizer::MINIMAL));
+        $this->assertSame('<p>ab</p>', $this->clean('<p><u>a</u><s>b</s></p>', Tier::Minimal));
     }
 
     public function testMinimalKeepsEmphasisAndLinks(): void
     {
         $this->assertSame(
             '<p><em>x</em> <a href="https://x.tld">y</a></p>',
-            $this->clean('<p><em>x</em> <a href="https://x.tld">y</a></p>', Sanitizer::MINIMAL),
+            $this->clean('<p><em>x</em> <a href="https://x.tld">y</a></p>', Tier::Minimal),
         );
     }
 
-    public function testAnUnknownTierGetsTheFullSet(): void
+    /** libxml writes such a value in single quotes, which the alt pass did not read: it was emptied */
+    public function testAnAltHoldingADoubleQuoteIsKept(): void
     {
-        $this->assertSame('<h2>T</h2>', $this->clean('<h2>T</h2>', 'nonsense'));
+        $html = '<p><img src="media/x.jpg" alt="Le &quot;Grand&quot; bleu"></p>';
+
+        $this->assertSame($html, Sanitizer::clean($html));
+        $this->assertSame($html, Sanitizer::clean(Sanitizer::clean($html)));
     }
 
     // -- idempotence -----------------------------------------------------

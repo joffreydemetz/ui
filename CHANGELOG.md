@@ -3,6 +3,33 @@
 All notable changes to `jdz/ui`. Versions follow [semver](https://semver.org/): a major drops a PHP
 version or breaks an API, a minor adds or deprecates, a patch fixes.
 
+## 2.0.0 — 2026-12-26
+
+PHP >= 8.5, tested on 8.5 and 8.6. The 1.3 line stays open for fixes on PHP 8.2 to 8.4. How to move:
+[UPGRADE.md](UPGRADE.md).
+
+### Changed
+
+- `Sanitizer` takes a `Tier` enum (`Tier::Full`, `Tier::Minimal`); its two string constants are gone, and
+  an unknown tier no longer means the full set.
+- `Helper` is final: a framework's own rules are a `HelperHooks` given to `Helper::clean()`, not a subclass.
+- `Attributes::merge()` renders a boolean as a bare attribute or not at all, except in `aria-*` and
+  `data-*`.
+- `Attributes::parse()` reads single-quoted, unquoted and bare attributes too.
+
+### Fixed
+
+- `Sanitizer::clean()` keeps an image's `alt` that holds a double quote: with a libxml older than 2.14 it
+  was emptied (libxml writes such a value in single quotes, which `parse()` did not read).
+
+### Removed
+
+- `Helper::cleanDom()`: use `Sanitizer::clean()`.
+
+### Tests
+
+- PHPUnit 13.
+
 ## 1.3.0 — 2026-12-19
 
 Compatibility release: PHP >= 8.2 kept, tested on PHP 8.2 to 8.6 with zero deprecations.

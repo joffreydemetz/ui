@@ -26,12 +26,6 @@ namespace JDZ\Ui\Html;
  */
 final class Sanitizer
 {
-    /** Paragraphs + emphasis + link. */
-    public const MINIMAL = 'minimal';
-
-    /** Adds headings, lists, quotes, figures and images. */
-    public const FULL = 'full';
-
     /** tag => allowed attributes. */
     private const TAGS_MINIMAL = [
         'p' => ['style', 'align'],
@@ -132,9 +126,9 @@ final class Sanitizer
      * The whitelist, then the French typography.
      *
      * @param string $html  raw editor / textarea input
-     * @param string $tier  self::FULL or self::MINIMAL
+     * @param Tier   $tier  the tags it may hold
      */
-    public static function clean(string $html, string $tier = self::FULL): string
+    public static function clean(string $html, Tier $tier = Tier::Full): string
     {
         $html = self::whitelist($html, $tier);
         if ('' === $html) {
@@ -151,9 +145,9 @@ final class Sanitizer
      * The whitelist on its own — the exact mirror of `JiZy.Editor.clean()`.
      *
      * @param string $html  raw editor / textarea input
-     * @param string $tier  self::FULL or self::MINIMAL
+     * @param Tier   $tier  the tags it may hold
      */
-    public static function whitelist(string $html, string $tier = self::FULL): string
+    public static function whitelist(string $html, Tier $tier = Tier::Full): string
     {
         // bytes that are not UTF-8 become '?': libxml builds disagreed on them
         $html = \trim(\mb_scrub($html, 'UTF-8'));
@@ -161,7 +155,7 @@ final class Sanitizer
             return '';
         }
 
-        $allowed = self::MINIMAL === $tier
+        $allowed = Tier::Minimal === $tier
             ? self::TAGS_MINIMAL
             : self::TAGS_MINIMAL + self::TAGS_FULL;
 

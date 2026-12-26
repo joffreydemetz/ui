@@ -7,9 +7,12 @@
  * file that was distributed with this source code.
  */
 
+declare(strict_types=1);
+
 namespace JDZ\Ui\Tests\Html;
 
 use JDZ\Ui\Html\Attributes;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 class AttributesTest extends TestCase
@@ -53,6 +56,52 @@ class AttributesTest extends TestCase
     public function testMergeAcceptsAnIntValue(): void
     {
         $this->assertSame(' width="120"', Attributes::merge(['width' => 120]));
+    }
+
+    /**
+     * Only double-quoted values were read: the other attributes were lost.
+     */
+    public static function quotings(): array
+    {
+        return [
+            'single quotes' => ["src='a.jpg' alt='say \"hi\"'", ['src' => 'a.jpg', 'alt' => 'say "hi"']],
+            'no quotes' => ['width=120 height=80 /', ['width' => '120', 'height' => '80']],
+            'a bare attribute' => ['controls src="a.mp4" loop', ['controls' => '', 'src' => 'a.mp4', 'loop' => '']],
+            'spaces around the =' => ["a = \"1\" b\n=\n'2'", ['a' => '1', 'b' => '2']],
+            'an empty value' => ['alt="" title=\'\'', ['alt' => '', 'title' => '']],
+            'a = or a name inside a value' => ['href="/x?a=1&b=2" title="b=c d"', ['href' => '/x?a=1&b=2', 'title' => 'b=c d']],
+            'nothing' => ['  /', []],
+        ];
+    }
+
+    #[DataProvider('quotings')]
+    public function testParseReadsEveryQuoting(string $string, array $expected): void
+    {
+        $this->assertSame($expected, Attributes::parse($string));
+    }
+
+    public function testASingleQuotedValueIsMergedSafely(): void
+    {
+        $this->assertSame(' alt="say &quot;hi&quot;"', Attributes::merge(Attributes::parse("alt='say \"hi\"'")));
+    }
+
+    /**
+     * A boolean attribute is there or not; it rendered as controls="true" and controls="false",
+     * which a browser reads as on both times. In aria-* and data-* the word is the value.
+     */
+    public function testMergeRendersABooleanAsABareAttribute(): void
+    {
+        $this->assertSame(
+            ' controls src="a.mp4" aria-expanded="false" data-open="true"',
+            Attributes::merge(['controls' => true, 'loop' => false, 'src' => 'a.mp4', 'aria-expanded' => false, 'data-open' => true]),
+        );
+        $this->assertSame('', Attributes::merge(['loop' => false]));
+    }
+
+    public function testMergeJoinsAClassList(): void
+    {
+        $this->assertSame(' class="a b"', Attributes::merge(['class' => ['a', 'b', 'a', '']]));
+        $this->assertSame('', Attributes::merge(['class' => []]));
     }
 
     /**

@@ -5,19 +5,20 @@ declare(strict_types=1);
 namespace JDZ\Ui\Tests\Html;
 
 use JDZ\Ui\Html\Helper;
+use JDZ\Ui\Html\HelperHooks;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Concrete subclass exercising the two framework hooks.
+ * A site's own markup rules, as jizy-framework passes them.
  */
-class HookedHelper extends Helper
+class SiteHooks implements HelperHooks
 {
-    protected static function cleanBlocks(string $html): string
+    public function cleanBlocks(string $html): string
     {
         return str_replace('<div class="jcontainer">', '<div>', $html);
     }
 
-    protected static function cleanLinks(string $html): string
+    public function cleanLinks(string $html): string
     {
         return str_replace('data-contact="dpo"', 'href="/contact/"', $html);
     }
@@ -63,27 +64,16 @@ class HelperTest extends TestCase
         $this->assertStringContainsString('alt="Photo"', Helper::clean('<p><img src="a.jpg" alt="Photo"></p>'));
     }
 
-    public function testSubclassHooksRun(): void
+    public function testTheHooksRun(): void
     {
         $this->assertStringContainsString(
             '<div><p>x</p></div>',
-            HookedHelper::clean('<div class="jcontainer"><p>x</p></div>'),
+            Helper::clean('<div class="jcontainer"><p>x</p></div>', new SiteHooks()),
         );
         $this->assertStringContainsString(
             'href="/contact/"',
-            HookedHelper::clean('<p><a data-contact="dpo">contact</a></p>'),
+            Helper::clean('<p><a data-contact="dpo">contact</a></p>', new SiteHooks()),
         );
-    }
-
-    public function testCleanDomStripsInlineStylesAndEmptyNodes(): void
-    {
-        $html = '<p style="color:red">ok</p><p></p>';
-
-        $cleaned = Helper::cleanDom($html);
-
-        $this->assertStringNotContainsString('style=', $cleaned);
-        $this->assertStringContainsString('ok', $cleaned);
-        $this->assertStringNotContainsString('<p></p>', $cleaned);
     }
 
     /**
@@ -143,8 +133,12 @@ class HelperTest extends TestCase
         $this->assertSame('<p><img src="a.jpg" alt="0" width="0"></p>', Helper::clean('<p><img src="a.jpg" alt="0" width="0"></p>'));
     }
 
-    public function testCleanDomTakesInvalidUtf8(): void
+    /** run alone, on markup that is not double-quoted, the <img> lost its attributes */
+    public function testAnImageKeepsItsAttributesWhateverTheirQuotes(): void
     {
-        $this->assertStringContainsString('caf? au lait', Helper::cleanDom("<p>caf\xe9 au lait</p>"));
+        $this->assertSame(
+            '<p><img src="/a.jpg" width="120" hidden="" alt=""></p>',
+            Helper::clean("<p><img src='/a.jpg' width=120 hidden /></p>"),
+        );
     }
 }
