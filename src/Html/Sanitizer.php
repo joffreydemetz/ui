@@ -188,7 +188,7 @@ final class Sanitizer
         $previous = \libxml_use_internal_errors(true);
         $loaded = $doc->loadHTML(
             '<?xml encoding="UTF-8">' . '<body>' . $html . '</body>',
-            \LIBXML_NOWARNING | \LIBXML_NOERROR | \LIBXML_NONET
+            \LIBXML_NOWARNING | \LIBXML_NOERROR | \LIBXML_NONET,
         );
         \libxml_clear_errors();
         \libxml_use_internal_errors($previous);
@@ -328,7 +328,7 @@ final class Sanitizer
             // losing `pull-left` to it would silently un-float the image.
             $kept = \array_values(\array_intersect(
                 \preg_split('~\s+~', \strtolower(\trim($el->getAttribute('class')))) ?: [],
-                self::FIGURE_CLASSES
+                self::FIGURE_CLASSES,
             ));
 
             if ([] === $kept) {

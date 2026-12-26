@@ -70,7 +70,7 @@ class ImageTest extends TestCase
         $this->assertSame(
             '<img src="/thumbs/media_wide.jpg-120.jpg" alt="Wide" width="120" height="60" loading="lazy"'
             . ' data-orientation="landscape" data-src="/media/wide.jpg" />',
-            $html
+            $html,
         );
         $this->assertFileExists($dir . '/thumbs/media_wide.jpg-120.jpg');
         $this->assertSame([120, 60], array_slice(getimagesize($dir . '/thumbs/media_wide.jpg-120.jpg'), 0, 2));
@@ -88,12 +88,12 @@ class ImageTest extends TestCase
 
         $this->assertSame(
             '<img src="/media/tall.jpg" alt="Tall" width="200" height="400" loading="lazy" data-orientation="portrait" />',
-            $image->render('media/tall.jpg', 'Tall')
+            $image->render('media/tall.jpg', 'Tall'),
         );
         // Source narrower than the requested width: no thumb, original dimensions.
         $this->assertSame(
             '<img src="/media/tall.jpg" alt="Tall" width="200" height="400" loading="lazy" data-orientation="portrait" data-zoom="/media/tall.jpg" />',
-            $image->render('media/tall.jpg', 'Tall', true, 800)
+            $image->render('media/tall.jpg', 'Tall', true, 800),
         );
     }
 

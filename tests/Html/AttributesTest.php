@@ -31,7 +31,7 @@ class AttributesTest extends TestCase
     {
         $this->assertSame(
             ' title="a&quot; onmouseover=&quot;x" data-a="&lt;b&gt;&amp;"',
-            Attributes::merge(['title' => 'a" onmouseover="x', 'data-a' => '<b>&'])
+            Attributes::merge(['title' => 'a" onmouseover="x', 'data-a' => '<b>&']),
         );
     }
 
@@ -46,7 +46,7 @@ class AttributesTest extends TestCase
     {
         $this->assertSame(
             ' ok="2"',
-            Attributes::merge(['x onmouseover' => '1', 'ok' => '2', 'a"b' => '3', 'c>d' => '4', '' => '5'])
+            Attributes::merge(['x onmouseover' => '1', 'ok' => '2', 'a"b' => '3', 'c>d' => '4', '' => '5']),
         );
     }
 

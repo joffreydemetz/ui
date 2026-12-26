@@ -79,7 +79,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame('<p>a</p>', $this->clean(
             '<p>a</p><iframe src="https://evil.tld"></iframe><svg onload="alert(1)"></svg>'
-            . '<form><input name="x"></form>'
+            . '<form><input name="x"></form>',
         ));
     }
 
@@ -94,7 +94,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><strong>gras</strong> et <em>italique</em></p>',
-            $this->clean('<p><b>gras</b> et <i>italique</i></p>')
+            $this->clean('<p><b>gras</b> et <i>italique</i></p>'),
         );
     }
 
@@ -102,7 +102,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><u>souligné</u> et <s>barré</s></p>',
-            $this->clean('<p><u>souligné</u> et <s>barré</s></p>')
+            $this->clean('<p><u>souligné</u> et <s>barré</s></p>'),
         );
     }
 
@@ -115,7 +115,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<h2>A</h2><h4>B</h4><h3>C</h3><h3>D</h3>',
-            $this->clean('<h1>A</h1><h4>B</h4><h5>C</h5><h6>D</h6>')
+            $this->clean('<h1>A</h1><h4>B</h4><h5>C</h5><h6>D</h6>'),
         );
     }
 
@@ -128,7 +128,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<ul><li>un</li><li>deux</li></ul>',
-            $this->clean('<ul><li>un</li><li>deux</li></ul>')
+            $this->clean('<ul><li>un</li><li>deux</li></ul>'),
         );
     }
 
@@ -136,7 +136,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<ul><li>un<ul><li>un.un</li></ul></li><li>deux</li></ul>',
-            $this->clean('<ul><li>un<ul><li>un.un</li></ul></li><li>deux</li></ul>')
+            $this->clean('<ul><li>un<ul><li>un.un</li></ul></li><li>deux</li></ul>'),
         );
     }
 
@@ -144,7 +144,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p>a</p><p><img src="media/blog/x.jpg" alt=""></p>',
-            $this->clean('<p>a</p><img src="media/blog/x.jpg">')
+            $this->clean('<p>a</p><img src="media/blog/x.jpg">'),
         );
     }
 
@@ -152,7 +152,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><a href="https://x.tld/y">y</a> <a href="mailto:a@b.tld">a</a></p>',
-            $this->clean('<p><a href="https://x.tld/y">y</a> <a href="mailto:a@b.tld">a</a></p>')
+            $this->clean('<p><a href="https://x.tld/y">y</a> <a href="mailto:a@b.tld">a</a></p>'),
         );
     }
 
@@ -160,7 +160,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><a href="https://x.tld" target="_blank" title="Chez X">y</a></p>',
-            $this->clean('<p><a href="https://x.tld" target="_blank" title="Chez X">y</a></p>')
+            $this->clean('<p><a href="https://x.tld" target="_blank" title="Chez X">y</a></p>'),
         );
     }
 
@@ -168,11 +168,11 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><a href="https://x.tld">y</a></p>',
-            $this->clean('<p><a href="https://x.tld" target="_top">y</a></p>')
+            $this->clean('<p><a href="https://x.tld" target="_top">y</a></p>'),
         );
         $this->assertSame(
             '<p><a href="https://x.tld">y</a></p>',
-            $this->clean('<p><a href="https://x.tld" target="_self">y</a></p>')
+            $this->clean('<p><a href="https://x.tld" target="_self">y</a></p>'),
         );
     }
 
@@ -210,7 +210,7 @@ class SanitizerTest extends TestCase
         $this->assertSame('<h2 style="text-align: center;">T</h2>', $this->clean('<h2 align="center">T</h2>'));
         $this->assertStringContainsString(
             'style="text-align: right;"',
-            $this->clean('<ul><li align="right">x</li></ul>')
+            $this->clean('<ul><li align="right">x</li></ul>'),
         );
     }
 
@@ -234,7 +234,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<blockquote>a</blockquote>',
-            $this->clean('<blockquote style="text-align:center">a</blockquote>')
+            $this->clean('<blockquote style="text-align:center">a</blockquote>'),
         );
     }
 
@@ -257,12 +257,12 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<figure class="pull-right"><img src="media/x.jpg" alt=""></figure>',
-            $this->clean('<figure class="pull-right is-selected"><img src="media/x.jpg" alt=""></figure>')
+            $this->clean('<figure class="pull-right is-selected"><img src="media/x.jpg" alt=""></figure>'),
         );
 
         $this->assertSame(
             '<figure><img src="media/x.jpg" alt=""></figure>',
-            $this->clean('<figure class="mso-float"><img src="media/x.jpg" alt=""></figure>')
+            $this->clean('<figure class="mso-float"><img src="media/x.jpg" alt=""></figure>'),
         );
     }
 
@@ -270,7 +270,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<figure><img src="media/x.jpg" alt=""></figure>',
-            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>  </figcaption></figure>')
+            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>  </figcaption></figure>'),
         );
     }
 
@@ -278,7 +278,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<figure><figcaption>x</figcaption></figure>',
-            $this->clean('<figure><img src="javascript:alert(1)"><figcaption>x</figcaption></figure>')
+            $this->clean('<figure><img src="javascript:alert(1)"><figcaption>x</figcaption></figure>'),
         );
     }
 
@@ -329,11 +329,11 @@ class SanitizerTest extends TestCase
         $this->assertSame('<p>a</p><p>b</p>', $this->clean("<p>a</p>\n  \n<p>b</p>"));
         $this->assertSame(
             '<ul><li>un</li><li>deux</li></ul>',
-            $this->clean("<ul>\n  <li>un</li>\n  <li>deux</li>\n</ul>")
+            $this->clean("<ul>\n  <li>un</li>\n  <li>deux</li>\n</ul>"),
         );
         $this->assertSame(
             '<blockquote><p>a</p></blockquote>',
-            $this->clean("<blockquote>\n<p>a</p>\n</blockquote>")
+            $this->clean("<blockquote>\n<p>a</p>\n</blockquote>"),
         );
     }
 
@@ -341,11 +341,11 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<ul><li><strong>a</strong> <em>b</em></li></ul>',
-            $this->clean('<ul><li><strong>a</strong> <em>b</em></li></ul>')
+            $this->clean('<ul><li><strong>a</strong> <em>b</em></li></ul>'),
         );
         $this->assertSame(
             '<blockquote><strong>a</strong> <em>b</em></blockquote>',
-            $this->clean('<blockquote><strong>a</strong> <em>b</em></blockquote>')
+            $this->clean('<blockquote><strong>a</strong> <em>b</em></blockquote>'),
         );
     }
 
@@ -358,7 +358,7 @@ class SanitizerTest extends TestCase
         $this->assertSame('<p>a</p>', $this->clean('<p>a</p><img src="media/x.jpg" alt="">', Sanitizer::MINIMAL));
         $this->assertSame(
             '<p>L</p>',
-            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>L</figcaption></figure>', Sanitizer::MINIMAL)
+            $this->clean('<figure><img src="media/x.jpg" alt=""><figcaption>L</figcaption></figure>', Sanitizer::MINIMAL),
         );
     }
 
@@ -371,7 +371,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p><em>x</em> <a href="https://x.tld">y</a></p>',
-            $this->clean('<p><em>x</em> <a href="https://x.tld">y</a></p>', Sanitizer::MINIMAL)
+            $this->clean('<p><em>x</em> <a href="https://x.tld">y</a></p>', Sanitizer::MINIMAL),
         );
     }
 
@@ -438,7 +438,7 @@ class SanitizerTest extends TestCase
         // `Helper::clean()` is strip_tags-based: every tag the whitelist now
         // keeps has to be in its allow-list too, or it silently unwraps them.
         $out = Sanitizer::clean(
-            '<h4>Titre</h4><p style="text-align:center"><u>u</u> <s>s</s></p>' . self::FIGURE
+            '<h4>Titre</h4><p style="text-align:center"><u>u</u> <s>s</s></p>' . self::FIGURE,
         );
 
         foreach (['<h4>', '<u>', '<s>', '<figure', '<figcaption>', 'text-align: center;'] as $needle) {
@@ -468,7 +468,7 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame(
             '<p>l m n <a href="/ok">o</a></p>',
-            $this->clean('<p><a href="\\\\evil.example/x">l</a> <a href="/\\evil.example">m</a> <a href="//evil.example">n</a> <a href="/ok">o</a></p>')
+            $this->clean('<p><a href="\\\\evil.example/x">l</a> <a href="/\\evil.example">m</a> <a href="//evil.example">n</a> <a href="/ok">o</a></p>'),
         );
     }
 

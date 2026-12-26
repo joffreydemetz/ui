@@ -36,7 +36,7 @@ class HelperTest extends TestCase
     {
         $this->assertSame(
             'Bonjour&nbsp;: le «&nbsp;monde&nbsp;»&nbsp;!',
-            Helper::clean('Bonjour : le « monde » !')
+            Helper::clean('Bonjour : le « monde » !'),
         );
     }
 
@@ -67,11 +67,11 @@ class HelperTest extends TestCase
     {
         $this->assertStringContainsString(
             '<div><p>x</p></div>',
-            HookedHelper::clean('<div class="jcontainer"><p>x</p></div>')
+            HookedHelper::clean('<div class="jcontainer"><p>x</p></div>'),
         );
         $this->assertStringContainsString(
             'href="/contact/"',
-            HookedHelper::clean('<p><a data-contact="dpo">contact</a></p>')
+            HookedHelper::clean('<p><a data-contact="dpo">contact</a></p>'),
         );
     }
 
@@ -124,7 +124,7 @@ class HelperTest extends TestCase
     {
         $this->assertSame(
             "<p><a href='/x' title=\"l'ami\">l’ami</a> d’où</p>",
-            Helper::clean("<p><a href='/x' title=\"l'ami\">l'ami</a> d’où</p>")
+            Helper::clean("<p><a href='/x' title=\"l'ami\">l'ami</a> d’où</p>"),
         );
         $this->assertSame('<p title="l’a">x</p>', Helper::clean('<p title="l’a">x</p>'));
     }
