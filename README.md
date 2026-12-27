@@ -105,8 +105,9 @@ trust. It:
   included (`style="margin:0 !important"` becomes `margin:0&nbsp;!important`);
 - turns `'` into `’` in the text only (since 1.3.0: before, URLs and single-quoted attributes were
   rewritten too);
-- adds `alt=""` to an `<img>` without one. That rewrite reads only `name="value"` attributes: run
-  alone on markup with single-quoted, unquoted or bare attributes, it drops them from the `<img>`;
+- adds `alt=""` to an `<img>` without one. That rewrite reads only quoted attributes: run alone on
+  markup with unquoted or bare attributes, it drops them from the `<img>` (single-quoted ones too
+  before 1.3.1);
 - turns a byte that is not UTF-8 into `?` (it was a `TypeError`).
 
 Two hooks, `cleanBlocks()` and `cleanLinks()`, let a framework subclass strip its editor wrappers and

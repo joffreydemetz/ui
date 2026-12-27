@@ -147,4 +147,12 @@ class HelperTest extends TestCase
     {
         $this->assertStringContainsString('caf? au lait', Helper::cleanDom("<p>caf\xe9 au lait</p>"));
     }
+
+    public function testCleanKeepsASingleQuotedImageAttribute(): void
+    {
+        $this->assertSame(
+            '<p><img src="a.jpg" alt="Le &quot;Grand&quot; bleu"></p>',
+            Helper::clean('<p><img src=\'a.jpg\' alt=\'Le "Grand" bleu\'></p>')
+        );
+    }
 }

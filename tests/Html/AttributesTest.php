@@ -62,4 +62,27 @@ class AttributesTest extends TestCase
     {
         $this->assertSame(' alt="0" width="0" title=""', Attributes::merge(['alt' => '0', 'width' => 0, 'title' => null]));
     }
+
+    /**
+     * Regression: a single-quoted attribute was left out, and a pair written inside its value was read.
+     */
+    public function testParseReadsASingleQuotedValue(): void
+    {
+        $this->assertSame(
+            ['src' => 'a.jpg', 'alt' => 'Le "Grand" bleu', 'title' => "l'ami"],
+            Attributes::parse('src="a.jpg" alt=\'Le "Grand" bleu\' title="l\'ami"')
+        );
+        $this->assertSame(['alt' => 'width="9"'], Attributes::parse('alt=\'width="9"\''));
+        $this->assertSame(' alt="Le &quot;Grand&quot; bleu"', Attributes::merge(Attributes::parse('alt=\'Le "Grand" bleu\'')));
+    }
+
+    public function testParseReadsAnEmptyValueInEitherQuotes(): void
+    {
+        $this->assertSame(['alt' => '', 'title' => ''], Attributes::parse('alt=\'\' title=""'));
+    }
+
+    public function testParseStillLeavesOutUnquotedAndBareAttributes(): void
+    {
+        $this->assertSame(['src' => 'a.jpg'], Attributes::parse('src="a.jpg" width=120 controls'));
+    }
 }

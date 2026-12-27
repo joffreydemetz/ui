@@ -3,6 +3,21 @@
 All notable changes to `jdz/ui`. Versions follow [semver](https://semver.org/): a major drops a PHP
 version or breaks an API, a minor adds or deprecates, a patch fixes.
 
+## 1.3.1 — 2026-12-27
+
+### Security
+
+- `Sanitizer::clean()` let an attribute through when it was written inside the `alt` of an image, as
+  in `alt="x onerror=&quot;…&quot;"`: with libxml before 2.14 it came out as a real `onerror`. Same
+  cause as the fix below. 1.1.0 to 1.3.0 are affected; 2.0.0 is not.
+
+### Fixed
+
+- `Sanitizer::clean()` no longer empties the `alt` of an image when it holds a double quote. libxml
+  before 2.14 writes such a value in single quotes, which `Attributes::parse()` did not read.
+- `Attributes::parse()` reads `name='value'`, and no longer reads a pair written inside a
+  single-quoted value.
+
 ## 1.3.0 — 2026-12-19
 
 Compatibility release: PHP >= 8.2 kept, tested on PHP 8.2 to 8.6 with zero deprecations.

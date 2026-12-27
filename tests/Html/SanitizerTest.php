@@ -487,4 +487,30 @@ class SanitizerTest extends TestCase
     {
         $this->assertSame('<p><a href="/l\'ete">l’été</a></p>', Sanitizer::clean('<p><a href="/l\'ete">l\'été</a></p>'));
     }
+
+    /**
+     * libxml < 2.14 writes such a value in single quotes, which the alt pass did not read:
+     * the alt was emptied.
+     */
+    public function testAnAltHoldingADoubleQuoteIsKept(): void
+    {
+        $html = '<p><img src="media/x.jpg" alt="Le &quot;Grand&quot; bleu"></p>';
+
+        $this->assertSame($html, Sanitizer::clean($html));
+        $this->assertSame($html, Sanitizer::clean(Sanitizer::clean($html)));
+    }
+
+
+    /**
+     * Same cause: an attribute written inside such a value was read as one of the image, after
+     * the whitelist had run.
+     */
+    public function testAnAttributeWrittenInsideAnAltStaysText(): void
+    {
+        $handler = '<p><img src="media/x.jpg" alt="x onerror=&quot;alert(1)&quot;"></p>';
+        $source = '<p><img src="media/x.jpg" alt="x src=&quot;https://evil.example/x.gif&quot;"></p>';
+
+        $this->assertSame($handler, Sanitizer::clean($handler));
+        $this->assertSame($source, Sanitizer::clean($source));
+    }
 }

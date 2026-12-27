@@ -12,8 +12,8 @@ namespace JDZ\Ui\Html;
 class Attributes
 {
     /**
-     * Parse an attribute string into key/value pairs. Only `name="value"` pairs are
-     * read: single-quoted, unquoted and bare (boolean) attributes are left out.
+     * Parse an attribute string into key/value pairs. `name="value"` and `name='value'`
+     * are read; unquoted and bare (boolean) attributes are left out.
      *
      * @return array<string, string>
      */
@@ -22,13 +22,11 @@ class Attributes
         $attr = [];
         $list = [];
 
-        preg_match_all('/([\w:-]+)[\s]?=[\s]?"([^"]*)"/i', $string, $attr);
+        // (?|…): the value is group 2 whichever quotes hold it
+        preg_match_all('/([\w:-]+)\s?=\s?(?|"([^"]*)"|\'([^\']*)\')/', $string, $attr, \PREG_SET_ORDER);
 
-        if (is_array($attr)) {
-            $numPairs = count($attr[1]);
-            for ($i = 0; $i < $numPairs; $i++) {
-                $list[$attr[1][$i]] = $attr[2][$i];
-            }
+        foreach ($attr as [, $name, $value]) {
+            $list[$name] = $value;
         }
 
         return $list;
